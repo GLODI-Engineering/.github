@@ -1,0 +1,21 @@
+# The contributor licence check is used by every public repository in this organisation, and it is
+# a required status check on each of their default branches. Its tests run here, on itself.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cla-action:
+    name: The contributor licence check's own tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - name: Run them
+        working-directory: actions/cla
+        run: python3 -m unittest discover -v

@@ -1,0 +1,52 @@
+name: The contributor licence is agreed
+description: >-
+  Asks a pull request's contributors to agree to this repository's CLA.md in a comment, records the
+  agreement in the repository, and refuses while anyone is unsigned.
+
+# Deliberately `composite`, not `node20` or `node24`: a composite action declares no JavaScript
+# runtime, so there is no runtime for GitHub to deprecate under it. That is the whole reason this
+# action exists -- see GLODI-Engineering/.github#1.
+
+inputs:
+  token:
+    description: A token with contents:write, pull-requests:write and actions:write on this repository.
+    required: true
+  document-url:
+    description: Link to the CLA this repository asks contributors to agree to.
+    required: true
+  sign-sentence:
+    description: >-
+      The sentence a contributor posts to agree. Must be the same sentence as the one in CLA.md and
+      the one the calling workflow filters comments on. Matched after trimming and case-folding.
+    required: true
+  allowlist:
+    description: >-
+      Comma-separated logins that are never asked to agree. A `*` matches any run of characters;
+      patterns are anchored, so `*[bot]` matches `dependabot[bot]` and `bot*` does not.
+    required: false
+    default: ""
+  signatures-branch:
+    description: Branch the signature record lives on. Must not be a branch a ruleset protects.
+    required: false
+    default: cla-signatures
+  signatures-path:
+    description: Path to the signature record on that branch.
+    required: false
+    default: signatures/version1/cla.json
+
+runs:
+  using: composite
+  steps:
+    - name: Decide
+      shell: bash
+      env:
+        CLA_TOKEN: ${{ inputs.token }}
+        CLA_DOCUMENT_URL: ${{ inputs.document-url }}
+        CLA_SIGN_SENTENCE: ${{ inputs.sign-sentence }}
+        CLA_ALLOWLIST: ${{ inputs.allowlist }}
+        CLA_SIGNATURES_BRANCH: ${{ inputs.signatures-branch }}
+        CLA_SIGNATURES_PATH: ${{ inputs.signatures-path }}
+      # -I: isolated mode, so nothing is imported from the checked-out repository's own files. A
+      # pull_request_target run has write access to this repository, and the head of the pull
+      # request is untrusted; this step never checks it out, and never imports from the work tree.
+      run: python3 -I "$GITHUB_ACTION_PATH/cla_check.py"
